@@ -9,6 +9,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Eye, FileText, Download, Archive, Trash2 } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -17,7 +18,7 @@ import { saveAs } from 'file-saver';
 
 export default function OPs() {
   const navigate = useNavigate();
-  const { ops, deleteOP, updateOP } = useStore() as any;
+  const { ops, deleteOP, updateOP, loading } = useStore() as any;
 
   const handleDelete = (opId: string) => {
     if (confirm(`Confirma exclusão da OP "${opId}"?`)) {
@@ -56,8 +57,37 @@ export default function OPs() {
       </div>
 
       <div className="grid gap-4">
-        {ops.map((op) => (
-          <Card key={op.id} className="hover:shadow-lg transition-shadow">
+        {loading ? (
+          Array.from({ length: 3 }, (_, i) => (
+            <Card key={i} className="hover:shadow-lg transition-shadow">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-1">
+                      <Skeleton className="h-6 w-32" />
+                      <Skeleton className="h-5 w-24" />
+                    </div>
+                    <Skeleton className="h-4 w-64 mt-1" />
+                    <Skeleton className="h-4 w-48 mt-1" />
+                  </div>
+                  <div className="flex gap-2">
+                    <Skeleton className="h-9 w-28" />
+                    <Skeleton className="h-9 w-28" />
+                    <Skeleton className="h-9 w-28" />
+                    <Skeleton className="h-9 w-28" />
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="flex items-center gap-4">
+                  <Skeleton className="h-4 w-24" />
+                </div>
+              </CardContent>
+            </Card>
+          ))
+        ) : (
+          ops.map((op) => (
+            <Card key={op.id} className="hover:shadow-lg transition-shadow">
             <CardHeader>
               <div className="flex items-start justify-between">
                 <div className="flex-1">
@@ -124,7 +154,7 @@ export default function OPs() {
               </div>
             </CardContent>
           </Card>
-        ))}
+        )))}
       </div>
 
       {ops.length === 0 && (

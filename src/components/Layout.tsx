@@ -7,8 +7,11 @@ import {
   ClipboardList,
   Kanban,
   Download,
-  Upload
+  Upload,
+  History,
+  RotateCcw
 } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/store/useStore';
 import { toast } from 'sonner';
@@ -23,9 +26,64 @@ const navigation = [
   { name: 'Kanban', href: '/kanban', icon: Kanban },
 ];
 
-export const Layout = ({ children }: { children: React.ReactNode }) => {
+export const Layout = () => {
   const location = useLocation();
   const { exportJSON, importJSON, resetToSeed } = useStore();
+  const [commits, setCommits] = useState<Array<{ id: string; message: string; date: string }>>([]);
+  const [showVersions, setShowVersions] = useState(false);
+
+  useEffect(() => {
+    // Carregar histórico de commits quando o componente montar
+    const loadCommits = async () => {
+      try {
+        const process = await new Promise<string>((resolve) => {
+          const command = 'git log --pretty=format:"%h|%s|%ad" --date=short';
+          const child = require('child_process').exec(command, (error: any, stdout: string) => {
+            if (error) {
+              console.error('Erro ao carregar commits:', error);
+              resolve('');
+            } else {
+              resolve(stdout);
+            }
+          });
+        });
+
+        const commitsList = process
+          .split('\n')
+          .filter(Boolean)
+          .map((line) => {
+            const [id, message, date] = line.split('|');
+            return { id, message, date };
+          });
+
+        setCommits(commitsList);
+      } catch (error) {
+        console.error('Erro ao carregar commits:', error);
+      }
+    };
+
+    loadCommits();
+  }, []);
+
+  const handleVersionChange = async (commitId: string) => {
+    try {
+      const command = `git reset --hard ${commitId}`;
+      await new Promise<void>((resolve, reject) => {
+        require('child_process').exec(command, (error: any) => {
+          if (error) {
+            reject(error);
+          } else {
+            resolve();
+          }
+        });
+      });
+      
+      toast.success('Versão alterada com sucesso! Recarregue a página para ver as mudanças.');
+      setShowVersions(false);
+    } catch (error) {
+      toast.error('Erro ao mudar versão');
+    }
+  };
 
   const handleReset = () => {
     try {
@@ -108,9 +166,52 @@ export const Layout = ({ children }: { children: React.ReactNode }) => {
               >
                 Restaurar Dados
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowVersions(!showVersions)}
+                className="bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/20"
+              >
+                <History className="h-4 w-4 mr-2" />
+                Versões
+              </Button>
             </div>
           </div>
         </div>
+
+        {/* Menu de Versões */}
+        {showVersions && (
+          <div className="absolute right-0 mt-2 w-96 bg-white rounded-lg shadow-lg border p-4 z-50">
+            <div className="flex justify-between items-center mb-4">
+              <h3 className="font-semibold text-lg">Histórico de Versões</h3>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShowVersions(false)}
+                className="hover:bg-destructive/10"
+              >
+                ✕
+              </Button>
+            </div>
+            <div className="space-y-2 max-h-96 overflow-y-auto">
+              {commits.map((commit) => (
+                <div
+                  key={commit.id}
+                  className="p-3 hover:bg-muted rounded-md cursor-pointer flex items-center justify-between"
+                  onClick={() => handleVersionChange(commit.id)}
+                >
+                  <div>
+                    <div className="font-medium">{commit.message}</div>
+                    <div className="text-sm text-muted-foreground">
+                      {commit.date} • {commit.id}
+                    </div>
+                  </div>
+                  <RotateCcw className="h-4 w-4 opacity-0 group-hover:opacity-100" />
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Navigation */}

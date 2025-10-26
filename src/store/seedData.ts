@@ -106,12 +106,15 @@ export const seedData: StoreState = {
       clientName: 'Empresa Demo Ltda',
       slaISO: '2025-02-15T18:00:00.000Z',
       publicada: false,
-      media: {
+      mídia: {
         photos: [],
         mockups: [],
         arts: [],
       },
       stages: [],
+      items: [],
+      createdAt: '2025-01-10T10:00:00.000Z',
+      updatedAt: '2025-01-10T10:00:00.000Z',
     },
     {
       id: 'OP-002',
@@ -119,12 +122,18 @@ export const seedData: StoreState = {
       clientName: 'Empresa Demo Ltda',
       slaISO: '2025-02-20T18:00:00.000Z',
       publicada: true,
-      media: {
+      mídia: {
         photos: [],
         mockups: [],
         arts: [],
       },
-      stages: [
+      items: [{
+        id: 'item-001',
+        orderItemId: '1',
+        productName: 'Camisa Polo Premium',
+        colorName: 'Azul Marinho',
+        totalQty: 63,
+        stages: [
         {
           id: 'stage-001',
           name: 'Compras',
@@ -184,8 +193,8 @@ export const seedData: StoreState = {
     },
   ],
   responsaveis: ['Maria Silva', 'João Santos', 'Bordados XYZ', 'Costura ABC'],
+    }
+  ],
+  responsaveis: ['Maria Silva', 'João Santos', 'Bordados XYZ', 'Costura ABC']
 };
-
-
-
 

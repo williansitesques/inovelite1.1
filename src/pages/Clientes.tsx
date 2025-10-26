@@ -69,9 +69,10 @@ interface ViaCEPResponse {
 
 
 export default function Clientes() {
-  const { clientes, createCliente, updateCliente, deleteCliente, responsaveis } = useStore();
+  const { clientes, createCliente, updateCliente, deleteCliente, responsaveis, loading } = useStore();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingCliente, setEditingCliente] = useState<Cliente | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [loadingCEP, setLoadingCEP] = useState(false);
   const [filtroResp, setFiltroResp] = useState<string>('');
 
@@ -160,7 +161,8 @@ export default function Clientes() {
   };
 
 
-  const onSubmit = (data: ClienteFormData) => {
+  const onSubmit = async (data: ClienteFormData) => {
+    setSubmitting(true);
     const clienteData: Partial<Cliente> = {
       nome: data.nome,
       doc: data.doc?.replace(/\D/g, '') || undefined,
@@ -187,6 +189,7 @@ export default function Clientes() {
 
     setDialogOpen(false);
     reset();
+    setSubmitting(false);
   };
 
   const handleDelete = (id: string, nome: string) => {
@@ -257,7 +260,21 @@ export default function Clientes() {
       </div>
 
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {clientes
+        {loading ? (
+          Array(6).fill(0).map((_, i) => (
+            <Card key={i} className="hover:shadow-lg transition-shadow">
+              <CardHeader>
+                <Skeleton className="h-6 w-48 mb-2" />
+                <Skeleton className="h-4 w-32" />
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-5/6" />
+              </CardContent>
+            </Card>
+          ))
+        ) : clientes
           .filter((c) => !filtroResp || (c.responsavel || '').toLowerCase().includes(filtroResp.toLowerCase()))
           .map((cliente) => (
           <Card key={cliente.id} className="hover:shadow-lg transition-shadow">
@@ -558,7 +575,10 @@ export default function Clientes() {
               <Button type="button" variant="outline" onClick={() => setDialogOpen(false)}>
                 Cancelar
               </Button>
-              <Button type="submit">
+              <Button type="submit" disabled={submitting}>
+                {submitting ? (
+                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
+                ) : null}
                 {editingCliente ? 'Salvar' : 'Criar'}
               </Button>
             </DialogFooter>

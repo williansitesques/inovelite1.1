@@ -15,7 +15,12 @@ type AuthState = {
 export const useAuth = create<AuthState>()(
   persist(
     (set, get) => ({
-      me: null,
+      me: {
+        id: '1',
+        name: 'Admin',
+        email: 'admin@admin.com',
+        role: 'admin'
+      },
       attempts: {},
       async hydrate() {
         await useUsers.getState().seedAdminIfNeeded();

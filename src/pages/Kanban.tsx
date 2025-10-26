@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Play, Pause, CheckCircle, Clock, AlertTriangle, RotateCcw, CheckSquare, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { DndContext, DragOverlay, closestCorners, PointerSensor, useSensor, useSensors, DragStartEvent, DragEndEvent, useDraggable, useDroppable } from '@dnd-kit/core';
@@ -32,7 +33,7 @@ interface StageItemCard {
 }
 
 export default function Kanban() {
-  const { ops, pedidos, produtos, moveStage, startTimer, pauseTimer, toggleChecklist, renameChecklistItem, addChecklistItem, removeChecklistItem, archiveOrder } = useStore() as any;
+  const { ops, pedidos, produtos, moveStage, startTimer, pauseTimer, toggleChecklist, renameChecklistItem, addChecklistItem, removeChecklistItem, archiveOrder, loading } = useStore() as any;
   const [filter, setFilter] = useState('');
   const [showOverdueOnly, setShowOverdueOnly] = useState(false);
   const [activeCard, setActiveCard] = useState<StageItemCard | null>(null);
@@ -438,99 +439,153 @@ export default function Kanban() {
       </div>
 
       <div className="flex gap-4 items-center flex-wrap">
-        <Input placeholder="Buscar por PED, Cliente, Etapa, Produto, Cor..." value={filter} onChange={(e) => setFilter(e.target.value)} className="max-w-md" />
-        <Button variant={showOverdueOnly ? 'default' : 'outline'} onClick={() => setShowOverdueOnly(!showOverdueOnly)}>
+        <Input 
+          placeholder="Buscar por PED, Cliente, Etapa, Produto, Cor..." 
+          value={filter} 
+          onChange={(e) => setFilter(e.target.value)} 
+          className="max-w-md" 
+          disabled={loading}
+        />
+        <Button 
+          variant={showOverdueOnly ? 'default' : 'outline'} 
+          onClick={() => setShowOverdueOnly(!showOverdueOnly)}
+          disabled={loading}
+        >
           <AlertTriangle className="h-4 w-4 mr-2" />
           Atrasados
         </Button>
-        <Button variant="outline" onClick={() => (window.location.href = '/kanban/arquivados')}>
+        <Button 
+          variant="outline" 
+          onClick={() => (window.location.href = '/kanban/arquivados')}
+          disabled={loading}
+        >
           Arquivados
         </Button>
         <div className="flex gap-4">
-          <Badge variant="outline">A Fazer: {aFazerCount}</Badge>
-          <Badge variant="outline">Em Execução: {emExecuçãoCount}</Badge>
-          <Badge variant="outline">Finalizado: {finalizadoCount}</Badge>
+          {loading ? (
+            Array(3).fill(0).map((_, i) => (
+              <Skeleton key={i} className="h-6 w-24" />
+            ))
+          ) : (
+            <>
+              <Badge variant="outline">A Fazer: {aFazerCount}</Badge>
+              <Badge variant="outline">Em Execução: {emExecuçãoCount}</Badge>
+              <Badge variant="outline">Finalizado: {finalizadoCount}</Badge>
+            </>
+          )}
         </div>
       </div>
 
       <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
         <div className="space-y-8 pb-4">
-          {orderIds.map((orderId) => {
-            const order = pedidos.find((p) => p.id === orderId && !p.archived);
-            if (!order) return null;
-
-            const orderCards = filteredCards.filter((c) => c.orderId === orderId);
-            const sla = getSLADays(order.slaISO);
-            const isOpen = openOrders[orderId] ?? true;
-
-            // Contagem de risco (amarelo) e atraso (vermelho) por pedido
-            const riskCount = orderCards.filter((c) => {
-              const dl = (c as any).deadlineISO as string | undefined;
-              if (!dl) return false;
-              const diff = new Date(dl).getTime() - Date.now();
-              if (diff <= 0) return false;
-              const minutesLeft = diff / 60000;
-              const totalHeur = (24 * 60 + minutesLeft); // heurística simples
-              const ratio = totalHeur ? minutesLeft / totalHeur : 1;
-              return minutesLeft <= 60 || ratio < 0.25;
-            }).length;
-            const lateCount = orderCards.filter((c) => {
-              const dl = (c as any).deadlineISO as string | undefined;
-              if (!dl) return false;
-              return new Date(dl).getTime() - Date.now() <= 0;
-            }).length;
-
-            return (
-              <div key={orderId} className="w-full space-y-4">
+          {loading ? (
+            Array(3).fill(0).map((_, i) => (
+              <div key={i} className="space-y-4">
                 <Card className="bg-card border-border">
-                  <CardHeader className="pb-3 cursor-pointer" onClick={() => toggleOrder(orderId)}>
-                    <CardTitle className="text-lg flex items-center gap-2 text-foreground">
-                      <span>{orderId}</span>
-                      <span>•</span>
-                      <span className="text-base font-normal">{order.clientName}</span>
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-lg flex items-center gap-2">
+                      <Skeleton className="h-6 w-32" />
+                      <Skeleton className="h-6 w-48" />
                       <div className="ml-auto flex items-center gap-2">
-                        <Badge variant="outline" className="border-amber-500 text-amber-600">Em risco: {riskCount}</Badge>
-                        <Badge variant="outline" className="border-destructive text-destructive">Atrasadas: {lateCount}</Badge>
-                        <Badge className={`${sla.color} text-white`}>{sla.label}</Badge>
-                        <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); archiveOrder(orderId); }}>Arquivar</Button>
+                        <Skeleton className="h-5 w-28" />
+                        <Skeleton className="h-5 w-28" />
+                        <Skeleton className="h-5 w-24" />
+                        <Skeleton className="h-9 w-24" />
                       </div>
                     </CardTitle>
                   </CardHeader>
                 </Card>
-
-                {isOpen && (
-                  <div className="space-y-6">
-                    {Array.from(new Map(orderCards.map((c) => [c.itemId, c])).values()).map((firstCardOfItem, idx) => {
-                      const itemId = firstCardOfItem.itemId;
-                      const itemCards = orderCards.filter((c) => c.itemId === itemId);
-                      const anyCard = itemCards[0];
-                      const qty = anyCard?.plannedBySize ? Object.values(anyCard.plannedBySize).reduce((a, b) => a + (b || 0), 0) : undefined;
-                      return (
-                        <div key={itemId} className="space-y-2">
-                          <div className="flex items-center gap-2 text-sm text-foreground/80">
-                            <span className="font-semibold">Item {idx + 1}</span>
-                            <span>— {anyCard.productName} • {anyCard.colorName}</span>
-                            {typeof qty === 'number' && <Badge variant="outline" className="ml-2">{qty} pçs</Badge>}
-                          </div>
-                          <div className="grid grid-cols-3 gap-4">
-                            {lanes.map((lane) => (
-                              <DroppableLane key={lane} orderId={orderId} itemId={itemId} status={lane}>
-                                {itemCards
-                                  .filter((c) => c.status === lane)
-                                  .map((card) => (
-                                    <DraggableCard key={`${card.orderId}::${card.stageId}::${card.itemId}`} card={card} />
-                                  ))}
-                              </DroppableLane>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                <div className="grid grid-cols-3 gap-4">
+                  {Array(3).fill(0).map((_, j) => (
+                    <div key={j} className="min-h-[200px] p-4 rounded-lg bg-card border-2 border-border">
+                      <Skeleton className="h-4 w-24 mb-3" />
+                      <div className="space-y-3">
+                        <Skeleton className="h-[180px] w-full" />
+                        <Skeleton className="h-[180px] w-full" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
-            );
-          })}
+            ))
+          ) : (
+            orderIds.map((orderId) => {
+              const order = pedidos.find((p) => p.id === orderId && !p.archived);
+              if (!order) return null;
+
+              const orderCards = filteredCards.filter((c) => c.orderId === orderId);
+              const sla = getSLADays(order.slaISO);
+              const isOpen = openOrders[orderId] ?? true;
+
+              // Contagem de risco (amarelo) e atraso (vermelho) por pedido
+              const riskCount = orderCards.filter((c) => {
+                const dl = (c as any).deadlineISO as string | undefined;
+                if (!dl) return false;
+                const diff = new Date(dl).getTime() - Date.now();
+                if (diff <= 0) return false;
+                const minutesLeft = diff / 60000;
+                const totalHeur = (24 * 60 + minutesLeft); // heurística simples
+                const ratio = totalHeur ? minutesLeft / totalHeur : 1;
+                return minutesLeft <= 60 || ratio < 0.25;
+              }).length;
+              const lateCount = orderCards.filter((c) => {
+                const dl = (c as any).deadlineISO as string | undefined;
+                if (!dl) return false;
+                return new Date(dl).getTime() - Date.now() <= 0;
+              }).length;
+
+              return (
+                <div key={orderId} className="w-full space-y-4">
+                  <Card className="bg-card border-border">
+                    <CardHeader className="pb-3 cursor-pointer" onClick={() => toggleOrder(orderId)}>
+                      <CardTitle className="text-lg flex items-center gap-2 text-foreground">
+                        <span>{orderId}</span>
+                        <span>•</span>
+                        <span className="text-base font-normal">{order.clientName}</span>
+                        <div className="ml-auto flex items-center gap-2">
+                          <Badge variant="outline" className="border-amber-500 text-amber-600">Em risco: {riskCount}</Badge>
+                          <Badge variant="outline" className="border-destructive text-destructive">Atrasadas: {lateCount}</Badge>
+                          <Badge className={`${sla.color} text-white`}>{sla.label}</Badge>
+                          <Button size="sm" variant="outline" onClick={(e) => { e.stopPropagation(); archiveOrder(orderId); }}>Arquivar</Button>
+                        </div>
+                      </CardTitle>
+                    </CardHeader>
+                  </Card>
+
+                  {isOpen && (
+                    <div className="space-y-6">
+                      {Array.from(new Map(orderCards.map((c) => [c.itemId, c])).values()).map((firstCardOfItem, idx) => {
+                        const itemId = firstCardOfItem.itemId;
+                        const itemCards = orderCards.filter((c) => c.itemId === itemId);
+                        const anyCard = itemCards[0];
+                        const qty = anyCard?.plannedBySize ? Object.values(anyCard.plannedBySize).reduce((a, b) => a + (b || 0), 0) : undefined;
+                        return (
+                          <div key={itemId} className="space-y-2">
+                            <div className="flex items-center gap-2 text-sm text-foreground/80">
+                              <span className="font-semibold">Item {idx + 1}</span>
+                              <span>— {anyCard.productName} • {anyCard.colorName}</span>
+                              {typeof qty === 'number' && <Badge variant="outline" className="ml-2">{qty} pçs</Badge>}
+                            </div>
+                            <div className="grid grid-cols-3 gap-4">
+                              {lanes.map((lane) => (
+                                <DroppableLane key={lane} orderId={orderId} itemId={itemId} status={lane}>
+                                  {itemCards
+                                    .filter((c) => c.status === lane)
+                                    .map((card) => (
+                                      <DraggableCard key={`${card.orderId}::${card.stageId}::${card.itemId}`} card={card} />
+                                    ))}
+                                </DroppableLane>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })
+          )}
         </div>
 
         <DragOverlay>{draggedCard && renderCard(draggedCard)}</DragOverlay>

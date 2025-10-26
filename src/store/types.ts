@@ -105,7 +105,12 @@ export interface OP {
   clientName: string;
   slaISO: string;
   publicada: boolean;
-  
+  stages: Stage[];
+  mídia?: {
+    photos?: string[];
+    mockups?: string[];
+    arts?: string[];
+  };
   items?: Array<{
     id: string;
     orderItemId: string;
@@ -116,6 +121,8 @@ export interface OP {
     totalQty: number;
     stages: Stage[];
   }>;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface StoreState {

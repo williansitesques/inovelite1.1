@@ -17,3 +17,8 @@ export function useIsMobile() {
 
   return !!isMobile;
 }
+
+// Alias de exportação para compatibilidade com importações existentes
+export function useMobile() {
+  return useIsMobile();
+}

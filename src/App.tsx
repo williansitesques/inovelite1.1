@@ -25,8 +25,6 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
-          {/* Login removido temporariamente */}
-          {/* <Route path="/login" element={<Login />} /> */}
           <Route element={<Layout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/clientes" element={<Clientes />} />
