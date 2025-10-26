@@ -17,8 +17,8 @@ export const seedData: StoreState = {
   produtos: [
     {
       id: 'prod-001',
-      name: 'Camisa Polo Premium',
-      ref: 'POLO-001',
+      name: 'Camisa Polo Premium V2',
+      ref: 'POLO-001-V2',
       type: 'Uniforme',
       active: true,
       description: 'Camisa polo 100% algodão com bordado',
