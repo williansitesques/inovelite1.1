@@ -38,8 +38,8 @@ import type { Order, OrderItem, Size } from '@/store/types';
 
 export default function Pedidos() {
   const navigate = useNavigate();
-  const { pedidos, clientes, produtos, createOrder, updateOrder, deleteOrder, createFromOrder } =
-    useStore();
+  const { pedidos, clientes, produtos, createOrder, updateOrder, deleteOrder, createFromOrder, ops } =
+    useStore() as any;
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingOrder, setEditingOrder] = useState<Order | null>(null);
   const [formData, setFormData] = useState<Partial<Order>>({
@@ -366,6 +366,15 @@ export default function Pedidos() {
       updateOrder(editingOrder.id, formData);
       orderId = editingOrder.id;
       toast.success('Pedido atualizado!');
+
+      // Se solicitado, também gerar OP ao salvar edição
+      if (generateOP) {
+        const opId = createFromOrder({ ...(formData as any), id: orderId } as Order);
+        toast.success('OP criada! Redirecionando para o planner...');
+        setTimeout(() => {
+          navigate(`/ops/${opId}/planner`);
+        }, 500);
+      }
     } else {
       const newOrder: Order = {
         ...(formData as any),

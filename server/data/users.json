@@ -1,0 +1,61 @@
+[
+    {
+        "id":  "u-willian",
+        "name":  "Willian",
+        "email":  "willianinove01@gmail.com",
+        "phone":  "",
+        "roleId":  "admin",
+        "permissions":  [
+                            "dashboard",
+                            "clientes",
+                            "produtos",
+                            "pedidos",
+                            "ops",
+                            "kanban",
+                            "financeiro",
+                            "relatorios",
+                            "config"
+                        ],
+        "status":  "ativo",
+        "passwordHash":  "$2a$10$LEv3o9k9cJ1h0QxvQ4vT2uXz9E9xwS9O7sJmH8G1Hqv3n1xJ0bqPu",
+        "createdAt":  1761558120000,
+        "updatedAt":  1761558120000
+    },
+    {
+        "id":  "u-joao",
+        "name":  "João da Silva",
+        "email":  "joao@example.com",
+        "phone":  "",
+        "roleId":  "viewer",
+        "permissions":  [
+                            "dashboard",
+                            "relatorios"
+                        ],
+        "status":  "ativo",
+        "passwordHash":  "$2a$10$yq7dL2V9WwQeY0C8rUjGzeh6Vb1v6t2QFq7v1h6p9aS1k3P6yG2uK",
+        "createdAt":  1730050000000,
+        "updatedAt":  1730050000000
+    },
+    {
+        "id":  "admin-fixed",
+        "name":  "Administrador",
+        "email":  "admin@admin.com",
+        "phone":  "",
+        "roleId":  "admin",
+        "permissions":  [
+                            "dashboard",
+                            "clientes",
+                            "produtos",
+                            "pedidos",
+                            "ops",
+                            "kanban",
+                            "financeiro",
+                            "relatorios",
+                            "config"
+                        ],
+        "status":  "ativo",
+        "passwordHash":  "$2a$10$CwTycUXWue0Thq9StjUM0uJ8rY1o1lQ9G8gZxH0W5E8dQwW1u8e6K",
+        "createdAt":  1761568808000,
+        "updatedAt":  1761568808000
+    }
+]

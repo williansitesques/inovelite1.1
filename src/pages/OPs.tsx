@@ -18,7 +18,7 @@ import { saveAs } from 'file-saver';
 
 export default function OPs() {
   const navigate = useNavigate();
-  const { ops, deleteOP, updateOP, loading } = useStore() as any;
+  const { ops = [], deleteOP, updateOP, loading } = (useStore() as any) || {};
 
   const handleDelete = (opId: string) => {
     if (confirm(`Confirma exclusão da OP "${opId}"?`)) {
@@ -86,7 +86,7 @@ export default function OPs() {
             </Card>
           ))
         ) : (
-          ops.map((op) => (
+          (ops || []).map((op: any) => (
             <Card key={op.id} className="hover:shadow-lg transition-shadow">
             <CardHeader>
               <div className="flex items-start justify-between">
@@ -149,7 +149,7 @@ export default function OPs() {
               <div className="flex items-center gap-4 text-sm text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <FileText className="h-4 w-4" />
-                  <span>{op.stages.length} etapas</span>
+                  <span>{(op.stages?.length ?? 0)} etapas</span>
                 </div>
               </div>
             </CardContent>
@@ -157,7 +157,7 @@ export default function OPs() {
         )))}
       </div>
 
-      {ops.length === 0 && (
+      {(ops || []).length === 0 && (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16">
             <p className="text-muted-foreground mb-4">Nenhuma OP cadastrada</p>
@@ -170,5 +170,3 @@ export default function OPs() {
     </div>
   );
 }
-
-

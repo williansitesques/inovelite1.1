@@ -82,24 +82,48 @@ export interface ChecklistItem {
   done: boolean;
 }
 
-export type StageStatus =\n  | "A Fazer"\n  | "Em Execução"\n  | "Pausada"\n  | "Aguardando Insumo"\n  | "Terceirizado-Ida"\n  | "Terceirizado"\n  | "Terceirizado-Volta"\n  | "Qualidade"\n  | "Embalagem"\n  | "Pronto";
+export type StageStatus =
+  | "A Fazer"
+  | "Em Execução"
+  | "Pausada"
+  | "Aguardando Insumo"
+  | "Terceirizado-Ida"
+  | "Terceirizado"
+  | "Terceirizado-Volta"
+  | "Qualidade"
+  | "Embalagem"
+  | "Pronto";
 
-export interface Stage {\n  id: string;\n  name: string;\n  order: number;\n  status: StageStatus;\n  type: "Interna" | "Terceirizada";\n  assigneeId?: string;\n  workstation?: string;\n  plannedMinutes?: number;\n  targetPerHour?: number;\n  outsourcedPartner?: string;\n  freightOut?: number;\n  freightBack?: number;\n  trackingCode?: string;\n  returnEtaISO?: string;\n  partialOut?: number;\n  partialBack?: number;\n  qtyBySizeDone?: Partial<Record<Size, number>>;\n  checklist: { id: string; text: string; done: boolean }[];\n  timer: { running: boolean; startedAt?: number; totalMs: number };\n  history: Array<{ at: number; user: string; action: string; meta?: any }>;\n};
+export interface Stage {
+  id: string;
+  name: string;
+  order: number;
+  status: StageStatus;
+  type: "Interna" | "Terceirizada";
+  assigneeId?: string;
+  workstation?: string;
+  plannedMinutes?: number;
+  targetPerHour?: number;
+  outsourcedPartner?: string;
+  freightOut?: number;
+  freightBack?: number;
+  trackingCode?: string;
+  returnEtaISO?: string;
+  partialOut?: number;
+  partialBack?: number;
+  qtyBySizeDone?: Partial<Record<Size, number>>;
+  checklist: { id: string; text: string; done: boolean }[];
+  timer: { running: boolean; startedAt?: number; totalMs: number };
+  history: Array<{ at: number; user: string; action: string; meta?: any }>;
   doneQty?: number;
   plannedDurationMin?: number;
   byItem?: Record<string, {
     plannedBySize?: Partial<Record<Size, number>>;
     ProducedBySize?: Partial<Record<Size, number>>;
-    cron?: {
-      running: boolean;
-      startedAt?: number;
-      totalMs: number;
-    };
+    cron?: { running: boolean; startedAt?: number; totalMs: number };
     status?: StageStatus;
   }>;
-}
-
-export interface OP {
+}export interface OP {
   id: string;
   orderId: string;
   clientName: string;
@@ -131,7 +155,20 @@ export interface StoreState {
   pedidos: Order[];
   ops: OP[];
   responsaveis: string[];
+  users: Array<{
+    id: string;
+    name: string;
+    email: string;
+    phone?: string;
+    roleId: string;
+    permissions: string[];
+    status: 'ativo' | 'inativo';
+    createdAt: number | string;
+    updatedAt: number | string;
+  }>;
 }
+
+
 
 
 

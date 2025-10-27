@@ -47,7 +47,7 @@ interface StoreActions {
   pauseTimer: (opId: string, stageId: string, itemId?: string) => void;
   resetTimer: (opId: string, stageId: string, itemId?: string) => void;
 
-        // Responsáveis  addResponsavel: (nome: string) => void;
+        // Respons�veis  addResponsavel: (nome: string) => void;
 
   // Backup
   exportJSON: () => string;
@@ -61,6 +61,7 @@ export const useStore = create<StoreState & StoreActions>()(
   persist(
     (set, get) => ({
       ...seedData,
+      users: [{ id: 'u-admin', name: 'Admin Demo', email: 'admin@example.com', phone: '11999999999', roleId: 'admin', permissions: ['dashboard','clientes','produtos','pedidos','ops','kanban','financeiro','relatorios','config'], status: 'ativo', createdAt: Date.now(), updatedAt: Date.now() }],
 
       // Clientes
       createCliente: (cliente) =>
@@ -170,6 +171,10 @@ export const useStore = create<StoreState & StoreActions>()(
               clientName: order.clientName,
               slaISO: order.slaISO,
               publicada: false,
+              // Enviar para OPS imediatamente ao criar
+              status: 'OPS',
+              sentToOps: true,
+              sentToOpsAt: new Date().toISOString(),
               media: {
                 photos: order.logos || [],
                 mockups: order.mockups || [],
@@ -364,7 +369,7 @@ export const useStore = create<StoreState & StoreActions>()(
               });
               return { ...op, items } as any;
             }
-            // Legado: manter atualização em op.stages
+            // Legado: manter atualiza��o em op.stages
             return {
               ...op,
               stages: op.stages.map((s) => (s.id === stageId ? { ...s, status } : s)),
@@ -387,7 +392,7 @@ export const useStore = create<StoreState & StoreActions>()(
                       ? ({
                           ...s,
                           cron: { running: true, startedAt: Date.now(), totalMs: (s as any)?.cron?.totalMs || 0 },
-                          status: 'Em Execução',
+                          status: 'Em Execu��o',
                         } as any)
                       : s
                   ),
@@ -399,7 +404,7 @@ export const useStore = create<StoreState & StoreActions>()(
               ...op,
               stages: op.stages.map((s) =>
                 s.id === stageId
-                  ? { ...s, cron: { ...s.cron, running: true, startedAt: Date.now() }, status: 'Em Execução' }
+                  ? { ...s, cron: { ...s.cron, running: true, startedAt: Date.now() }, status: 'Em Execu��o' }
                   : s
               ),
             } as any;
@@ -454,7 +459,7 @@ export const useStore = create<StoreState & StoreActions>()(
           }),
         })),
 
-      // Responsáveis
+      // Respons�veis
       addResponsavel: (nome) =>
         set((state) => ({
           responsaveis: state.responsaveis.includes(nome)
@@ -494,11 +499,23 @@ export const useStore = create<StoreState & StoreActions>()(
       },
 
       resetToSeed: () => set(seedData),
+      // Users
+      addUser: (user: any) => set((state: any) => ({ users: [...(state.users || []), user] })),
+      updateUser: (id: string, patch: any) => set((state: any) => ({ users: (state.users || []).map((u: any) => (u.id === id ? { ...u, ...patch } : u)) })),
+      deleteUser: (id: string) => set((state: any) => ({ users: (state.users || []).filter((u: any) => u.id !== id) })),
+
     }),
     {
       name: 'inovelite_v1',
     }
   )
 );
+
+
+
+
+
+
+
 
 

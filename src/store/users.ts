@@ -18,6 +18,7 @@ export type User = {
 type UsersState = {
   users: User[];
   upsert: (u: Partial<User> & { email: string }) => Promise<void>;
+  updateUser: (id: string, patch: Partial<Pick<User, 'name' | 'email' | 'role'>>) => void;
   setPassword: (userId: string, newPassword: string) => Promise<void>;
   toggleActive: (userId: string, on: boolean) => void;
   remove: (userId: string) => void;
@@ -28,6 +29,9 @@ export const useUsers = create<UsersState>()(
   persist(
     (set, get) => ({
       users: [],
+      updateUser(id, patch) {
+        set({ users: get().users.map(u => u.id === id ? { ...u, ...patch } : u) });
+      },
       async upsert(input) {
         const users = [...get().users];
         const idx = users.findIndex((u) => u.email === input.email);

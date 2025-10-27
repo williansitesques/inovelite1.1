@@ -29,9 +29,40 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Edit, Trash2, Copy, X, Upload, Download } from "lucide-react";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Plus, Edit, Trash2, Copy, X, Upload, Download, Image as ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import type { Product, ProductColor, Size } from "@/store/types";
+
+// Thumbnail para exibir imagem salva no idb-keyval
+function Thumbnail({ keyRef }: { keyRef: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const file = (await idbGet(keyRef)) as File;
+        if (file && active) {
+          const u = URL.createObjectURL(file);
+          setUrl(u);
+        }
+      } catch {}
+    })();
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [keyRef]);
+  return (
+    <div className="w-10 h-10 rounded-md overflow-hidden border bg-background">
+      {url ? (
+        <img src={url} alt="thumb" className="w-full h-full object-cover" />
+      ) : (
+        <div className="w-full h-full bg-muted" />
+      )}
+    </div>
+  );
+}
 
 const STANDARD_SIZES: Size[] = [
   "PP",
@@ -68,6 +99,35 @@ export default function Produtos() {
   });
   const [customFinish, setCustomFinish] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [filter, setFilter] = useState<"Todos" | "Uniforme" | "Brinde">("Todos");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<"name-asc" | "name-desc" | "ref-asc" | "ref-desc" | "created-desc">("name-asc");
+
+  // Sincroniza filtro com a query string (?type=Todos|Uniforme|Brinde)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get("type") as "Todos" | "Uniforme" | "Brinde" | null;
+      if (q && ["Todos", "Uniforme", "Brinde"].includes(q)) {
+        setFilter(q);
+      }
+      const qs = params.get("q");
+      if (qs) setQuery(qs);
+      const s = params.get("sort") as typeof sort | null;
+      if (s && ["name-asc","name-desc","ref-asc","ref-desc","created-desc"].includes(s)) setSort(s);
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      params.set("type", filter);
+      if (query) params.set("q", query); else params.delete("q");
+      if (sort) params.set("sort", sort);
+      const url = `${window.location.pathname}?${params.toString()}`;
+      window.history.replaceState(null, "", url);
+    } catch {}
+  }, [filter, query, sort]);
 
   // Modal para adicionar tamanho
   const [sizeDialogOpen, setSizeDialogOpen] = useState(false);
@@ -336,8 +396,9 @@ export default function Produtos() {
       }
 
       const colors = [...(formData.colors || [])];
+      colors[colorIndex].media = colors[colorIndex].media || { photos: [], mockups: [], arts: [] };
       colors[colorIndex].media[type] = [
-        ...colors[colorIndex].media[type],
+        ...(colors[colorIndex].media[type] || []),
         ...keys,
       ];
       setFormData({ ...formData, colors });
@@ -359,11 +420,12 @@ export default function Produtos() {
     index: number,
   ) => {
     const colors = [...(formData.colors || [])];
-    const key = colors[colorIndex].media[type][index];
+    const m = colors[colorIndex].media || { photos: [], mockups: [], arts: [] };
+    const key = (m[type] || [])[index];
     if (key) {
       await idbDel(key);
     }
-    colors[colorIndex].media[type] = colors[colorIndex].media[type].filter(
+    colors[colorIndex].media[type] = (colors[colorIndex].media[type] || []).filter(
       (_, i) => i !== index,
     );
     setFormData({ ...formData, colors });
@@ -407,7 +469,10 @@ export default function Produtos() {
 
     useEffect(() => {
       const loadPreviews = async () => {
-        if (!color?.media[type]) return;
+        if (!color?.media || !color.media[type] || color.media[type].length === 0) {
+          setPreviews([]);
+          return;
+        }
         const urls: string[] = [];
         for (const key of color.media[type]) {
           const file = (await idbGet(key)) as File;
@@ -422,7 +487,7 @@ export default function Produtos() {
       return () => {
         previews.forEach((url) => URL.revokeObjectURL(url));
       };
-    }, [color?.media[type]]);
+    }, [color?.media && color.media[type]]);
 
     return (
       <div className="grid gap-2">
@@ -506,6 +571,7 @@ export default function Produtos() {
 
   return (
     <div className="space-y-6">
+      {/* Header title */}
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Produtos</h1>
@@ -513,12 +579,35 @@ export default function Produtos() {
             Gerencie o catálogo de produtos
           </p>
         </div>
-        <Button onClick={() => handleOpenDialog()}>
-          <Plus className="h-4 w-4 mr-2" />
-          Novo Produto
-        </Button>
       </div>
 
+      {/* Filters row moved below title */}
+      <div className="flex items-center gap-2"> 
+          <Tabs value={filter} onValueChange={(v)=>setFilter(v as any)}>
+            <TabsList>
+              <TabsTrigger value="Todos">Todos</TabsTrigger>
+              <TabsTrigger value="Uniforme">Uniformes</TabsTrigger>
+              <TabsTrigger value="Brinde">Brindes</TabsTrigger>
+            </TabsList>
+          </Tabs>
+          <Input placeholder="Buscar (nome, ref, descrição)" value={query} onChange={(e)=>setQuery(e.target.value)} className="w-56" />
+          <Select value={sort} onValueChange={(v)=>setSort(v as any)}>
+            <SelectTrigger className="w-44"><SelectValue placeholder="Ordenar" /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="name-asc">Nome A?Z</SelectItem>
+              <SelectItem value="name-desc">Nome Z?A</SelectItem>
+              <SelectItem value="ref-asc">Ref A?Z</SelectItem>
+              <SelectItem value="ref-desc">Ref Z?A</SelectItem>
+              <SelectItem value="created-desc">Mais recente</SelectItem>
+            </SelectContent>
+          </Select>
+          <Button onClick={() => handleOpenDialog()}>
+            <Plus className="h-4 w-4 mr-2" />
+            Novo Produto
+            </Button>
+      </div>
+
+      {/* Product cards list below filters */}
       <div className="grid gap-4">
         {loading
           ? Array(3)
@@ -555,7 +644,9 @@ export default function Produtos() {
                   </CardContent>
                 </Card>
               ))
-          : produtos.map((produto) => (
+          : produtos
+              .filter((p) => (filter === "Todos" ? true : p.type === filter))
+              .map((produto) => (
               <Card
                 key={produto.id}
                 className="hover:shadow-lg transition-shadow"
@@ -564,9 +655,16 @@ export default function Produtos() {
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <CardTitle className="text-xl">
-                          {produto.name}
-                        </CardTitle>
+                        <div className="flex items-center gap-3">
+                          {produto.colors?.[0]?.media?.photos?.[0] ? (
+                            <Thumbnail keyRef={produto.colors[0].media.photos[0]} />
+                          ) : (
+                            <div className="w-10 h-10 flex items-center justify-center rounded-md bg-muted text-muted-foreground">
+                              <ImageIcon className="w-5 h-5" />
+                            </div>
+                          )}
+                          <CardTitle className="text-xl">{produto.name}</CardTitle>
+                        </div>
                         <Badge
                           variant={produto.active ? "default" : "secondary"}
                         >
@@ -619,7 +717,7 @@ export default function Produtos() {
                   )}
 
                   <div className="space-y-3">
-                    {produto.colors.map((color) => {
+                    {(produto.colors || []).map((color) => {
                       const total =
                         produto.type === "Brinde"
                           ? color.qty || 0
@@ -647,7 +745,7 @@ export default function Produtos() {
                           </div>
                           {produto.type === "Uniforme" && color.matrix && (
                             <div className="text-xs text-muted-foreground">
-                              {Object.entries(color.matrix)
+                              {Object.entries(color.matrix || {})
                                 .filter(([_, item]) => item?.qty)
                                 .map(([size, item]) => `${size}: ${item?.qty}`)
                                 .join(" • ")}
@@ -1001,5 +1099,5 @@ export default function Produtos() {
         </Dialog>
       </div>
     </div>
-  );
+    );
 }

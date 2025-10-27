@@ -1,4 +1,6 @@
-import { Link, useLocation } from 'react-router-dom';
+﻿import { Link, useLocation } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
+import { ReactNode } from 'react';
 import { 
   LayoutDashboard, 
   Users, 
@@ -12,13 +14,18 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Link as RLink } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useStore } from '@/store/useStore';
 import { toast } from 'sonner';
-import { saveAs } from 'file-saver';
+
+import { useAuth } from '@/contexts/AuthContext';
 
 const navigation = [
   { name: 'Dashboard', href: '/', icon: LayoutDashboard },
+  { name: 'Usuários', href: '/usuarios', icon: Users },
   { name: 'Clientes', href: '/clientes', icon: Users },
   { name: 'Produtos', href: '/produtos', icon: Package },
   { name: 'Pedidos', href: '/pedidos', icon: ShoppingCart },
@@ -26,63 +33,20 @@ const navigation = [
   { name: 'Kanban', href: '/kanban', icon: Kanban },
 ];
 
-export const Layout = () => {
+export const Layout = ({ children }: { children?: ReactNode }) => {
   const location = useLocation();
   const { exportJSON, importJSON, resetToSeed } = useStore();
   const [commits, setCommits] = useState<Array<{ id: string; message: string; date: string }>>([]);
   const [showVersions, setShowVersions] = useState(false);
 
   useEffect(() => {
-    // Carregar histórico de commits quando o componente montar
-    const loadCommits = async () => {
-      try {
-        const process = await new Promise<string>((resolve) => {
-          const command = 'git log --pretty=format:"%h|%s|%ad" --date=short';
-          const child = require('child_process').exec(command, (error: any, stdout: string) => {
-            if (error) {
-              console.error('Erro ao carregar commits:', error);
-              resolve('');
-            } else {
-              resolve(stdout);
-            }
-          });
-        });
-
-        const commitsList = process
-          .split('\n')
-          .filter(Boolean)
-          .map((line) => {
-            const [id, message, date] = line.split('|');
-            return { id, message, date };
-          });
-
-        setCommits(commitsList);
-      } catch (error) {
-        console.error('Erro ao carregar commits:', error);
-      }
-    };
-
-    loadCommits();
+    // Ambiente browser: não pode usar `require('child_process')`.
+    setCommits([]);
   }, []);
 
-  const handleVersionChange = async (commitId: string) => {
-    try {
-      const command = `git reset --hard ${commitId}`;
-      await new Promise<void>((resolve, reject) => {
-        require('child_process').exec(command, (error: any) => {
-          if (error) {
-            reject(error);
-          } else {
-            resolve();
-          }
-        });
-      });
-      
-      toast.success('Versão alterada com sucesso! Recarregue a página para ver as mudanças.');
-      setShowVersions(false);
-    } catch (error) {
-      toast.error('Erro ao mudar versão');
-    }
+  const handleVersionChange = async (_commitId: string) => {
+    toast.info('Troca de versão indisponível no navegador.');
+    setShowVersions(false);
   };
 
   const handleReset = () => {
@@ -158,23 +122,8 @@ export const Layout = () => {
                 <Upload className="h-4 w-4 mr-2" />
                 Importar
               </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleReset}
-                className="bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/20"
-              >
-                Restaurar Dados
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowVersions(!showVersions)}
-                className="bg-primary-foreground/10 border-primary-foreground/20 text-primary-foreground hover:bg-primary-foreground/20"
-              >
-                <History className="h-4 w-4 mr-2" />
-                Versões
-              </Button>
+              {/* Botões Restaurar Dados e Versões removidos a pedido */}
+              <UserMenu />
             </div>
           </div>
         </div>
@@ -190,8 +139,8 @@ export const Layout = () => {
                 onClick={() => setShowVersions(false)}
                 className="hover:bg-destructive/10"
               >
-                ✕
-              </Button>
+                ?</Button>
+              <UserMenu />
             </div>
             <div className="space-y-2 max-h-96 overflow-y-auto">
               {commits.map((commit) => (
@@ -203,7 +152,7 @@ export const Layout = () => {
                   <div>
                     <div className="font-medium">{commit.message}</div>
                     <div className="text-sm text-muted-foreground">
-                      {commit.date} • {commit.id}
+                      {commit.date}  {commit.id}
                     </div>
                   </div>
                   <RotateCcw className="h-4 w-4 opacity-0 group-hover:opacity-100" />
@@ -248,7 +197,7 @@ export const Layout = () => {
 
       <main className="flex-1 bg-muted/30">
         <div className="container mx-auto px-4 py-6">
-          {children}
+          <Outlet />
         </div>
       </main>
 
@@ -261,3 +210,37 @@ export const Layout = () => {
     </div>
   );
 };
+
+function UserMenu() {
+  const { user, logout } = useAuth();
+  const initials = (user?.name || user?.email || 'U').split(' ').map(s=>s[0]).slice(0,2).join('').toUpperCase();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <div className="ml-2 cursor-pointer">
+          <Avatar className="h-8 w-8"><AvatarFallback>{initials}</AvatarFallback></Avatar>
+        </div>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuLabel>Conectado</DropdownMenuLabel>
+        <div className="px-2 py-1 text-sm">
+          <div className="font-medium">{user?.name || 'Usuário'}</div>
+          <div className="text-muted-foreground">{user?.email || 'admin@admin.com'}</div>
+        </div>
+        {user?.permissions && (
+          <div className="px-2 py-1 text-xs text-muted-foreground">
+            Permissões: {user.permissions.join(', ')}
+          </div>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <a href="/perfil">Meu Perfil</a>
+        </DropdownMenuItem>
+        <DropdownMenuItem onClick={() => logout()}>Sair</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
+
+
