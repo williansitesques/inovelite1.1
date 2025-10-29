@@ -1,0 +1,13 @@
+﻿[Unit]
+Description=Inove Auth Server
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/var/www/inove/server
+ExecStart=/usr/bin/node src/index.js
+Restart=always
+Environment=NODE_ENV=production
+
+[Install]
+WantedBy=multi-user.target

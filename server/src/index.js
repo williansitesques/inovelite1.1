@@ -1,4 +1,4 @@
-import 'dotenv/config';
+﻿import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
@@ -17,7 +17,7 @@ app.use(cors({ origin: ORIGIN, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
 
-// Persistência simples em arquivo JSON (demo)
+// PersistÃªncia simples em arquivo JSON (demo)
 import fs from 'fs';
 import path from 'path';
 const dataDir = path.resolve(process.cwd(), 'server', 'data');
@@ -41,7 +41,7 @@ function publicUser(u) {
 
 async function seedAdmin() {
   const users = readUsers();
-  if (users.length > 0) return; // já possui dados
+  if (users.length > 0) return; // jÃ¡ possui dados
   const email = process.env.SEED_ADMIN_EMAIL || 'admin@empresa.com';
   const name = process.env.SEED_ADMIN_NAME || 'Administrador';
   const password = process.env.SEED_ADMIN_PASSWORD || 'Admin#2025';
@@ -88,16 +88,16 @@ app.post('/api/auth/login', async (req, res) => {
     const u = users.find((x) => x.email.toLowerCase() === email.toLowerCase());
     if (!u) {
       console.log('[auth] login fail: user not found');
-      return res.status(401).json({ error: 'Credenciais inválidas' });
+      return res.status(401).json({ error: 'Credenciais invÃ¡lidas' });
     }
     if (u.status === 'inativo') {
       console.log('[auth] login fail: user inactive');
-      return res.status(401).json({ error: 'Credenciais inválidas' });
+      return res.status(401).json({ error: 'Credenciais invÃ¡lidas' });
     }
     const ok = await bcrypt.compare(password, u.passwordHash || '');
     if (!ok) {
       console.log('[auth] login fail: bad password');
-      return res.status(401).json({ error: 'Credenciais inválidas' });
+      return res.status(401).json({ error: 'Credenciais invÃ¡lidas' });
     }
     const token = signToken(u.id);
     // opcional: cookie httpOnly
@@ -109,7 +109,7 @@ app.post('/api/auth/login', async (req, res) => {
     });
     return res.json({ token, user: publicUser(u) });
   } catch (e) {
-    if (e instanceof z.ZodError) return res.status(400).json({ error: 'Payload inválido' });
+    if (e instanceof z.ZodError) return res.status(400).json({ error: 'Payload invÃ¡lido' });
     console.error('[auth] login error', e);
     return res.status(500).json({ error: 'Erro interno' });
   }
@@ -118,14 +118,14 @@ app.post('/api/auth/login', async (req, res) => {
 app.get('/api/auth/me', (req, res) => {
   try {
     const token = getTokenFromReq(req);
-    if (!token) return res.status(401).json({ error: 'Não autenticado' });
+    if (!token) return res.status(401).json({ error: 'NÃ£o autenticado' });
     const payload = jwt.verify(token, JWT_SECRET);
     const users = readUsers();
     const u = users.find((x) => x.id === payload.sub);
-    if (!u) return res.status(401).json({ error: 'Não autenticado' });
+    if (!u) return res.status(401).json({ error: 'NÃ£o autenticado' });
     return res.json(publicUser(u));
   } catch (e) {
-    return res.status(401).json({ error: 'Token inválido' });
+    return res.status(401).json({ error: 'Token invÃ¡lido' });
   }
 });
 
@@ -163,7 +163,7 @@ app.post('/api/users', async (req,res)=>{
   try{
     const body = CreateUserSchema.parse(req.body);
     const users = readUsers();
-    if (users.some(u=>u.email.toLowerCase()===body.email.toLowerCase())) return res.status(409).json({error:'E-mail já cadastrado'});
+    if (users.some(u=>u.email.toLowerCase()===body.email.toLowerCase())) return res.status(409).json({error:'E-mail jÃ¡ cadastrado'});
     const now = Date.now();
     const user = {
       id: crypto.randomUUID?.() || String(now),
@@ -180,7 +180,7 @@ app.post('/api/users', async (req,res)=>{
     users.push(user); writeUsers(users);
     res.json(publicUser(user));
   }catch(e){
-    if (e instanceof z.ZodError) return res.status(400).json({error:'Payload inválido'});
+    if (e instanceof z.ZodError) return res.status(400).json({error:'Payload invÃ¡lido'});
     res.status(500).json({error:'Erro interno'});
   }
 });
@@ -189,9 +189,9 @@ app.patch('/api/users/:id', async (req,res)=>{
   try{
     const users = readUsers();
     const idx = users.findIndex(u=>u.id===req.params.id);
-    if (idx<0) return res.status(404).json({error:'Não encontrado'});
-    const patch = req.body || {};\n    const protectedIds = new Set(['admin-fixed','admin-1']);\n    const protectedEmails = new Set(['willianinove01@gmail.com']);\n    if (protectedIds.has(req.params.id) || protectedEmails.has(users[idx].email)) {\n      if (patch.email && patch.email !== users[idx].email) {\n        return res.status(400).json({ error: 'Email do usuário protegido não pode ser alterado' });\n      }\n    }\n    \n    if (protectedIds.has(req.params.id) && patch.email && patch.email !== users[idx].email) {\n      return res.status(400).json({ error: 'Email do usu�rio protegido n�o pode ser alterado' });\n    }\n    
-    if (patch.email && users.some(u=>u.email.toLowerCase()===patch.email.toLowerCase() && u.id!==req.params.id)) return res.status(409).json({error:'E-mail já cadastrado'});
+    if (idx<0) return res.status(404).json({error:'NÃ£o encontrado'});
+    const patch = req.body || {};\n    const protectedIds = new Set(['admin-fixed','admin-1']);\n    const protectedEmails = new Set(['willianinove01@gmail.com']);\n    if (protectedIds.has(req.params.id) || protectedEmails.has(users[idx].email)) {\n      if (patch.email && patch.email !== users[idx].email) {\n        return res.status(400).json({ error: 'Email do usuÃ¡rio protegido nÃ£o pode ser alterado' });\n      }\n    }\n    \n    if (protectedIds.has(req.params.id) && patch.email && patch.email !== users[idx].email) {\n      return res.status(400).json({ error: 'Email do usuï¿½rio protegido nï¿½o pode ser alterado' });\n    }\n    
+    if (patch.email && users.some(u=>u.email.toLowerCase()===patch.email.toLowerCase() && u.id!==req.params.id)) return res.status(409).json({error:'E-mail jÃ¡ cadastrado'});
     if (patch.password){ patch.passwordHash = await bcrypt.hash(patch.password,10); delete patch.password; }
     users[idx] = { ...users[idx], ...patch, updatedAt: Date.now() };
     writeUsers(users);
@@ -202,10 +202,10 @@ app.patch('/api/users/:id', async (req,res)=>{
 app.delete('/api/users/:id', (req,res)=>{
   const users = readUsers();
   // Protege o admin fixo e o admin seed
-  const protectedIds = new Set(['admin-fixed','admin-1']);\n    const protectedEmails = new Set(['willianinove01@gmail.com']);\n    if (protectedIds.has(req.params.id) || protectedEmails.has(users[idx].email)) {\n      if (patch.email && patch.email !== users[idx].email) {\n        return res.status(400).json({ error: 'Email do usuário protegido não pode ser alterado' });\n      }\n    }\n    
+  const protectedIds = new Set(['admin-fixed','admin-1']);\n    const protectedEmails = new Set(['willianinove01@gmail.com']);\n    if (protectedIds.has(req.params.id) || protectedEmails.has(users[idx].email)) {\n      if (patch.email && patch.email !== users[idx].email) {\n        return res.status(400).json({ error: 'Email do usuÃ¡rio protegido nÃ£o pode ser alterado' });\n      }\n    }\n    
   const victim = users.find(u=>u.id===req.params.id);
   if (victim && protectedIds.has(victim.id)) {
-    return res.status(400).json({ error: 'Usuário protegido não pode ser excluído' });
+    return res.status(400).json({ error: 'UsuÃ¡rio protegido nÃ£o pode ser excluÃ­do' });
   }
   const next = users.filter(u=>u.id!==req.params.id);
   writeUsers(next);
@@ -218,9 +218,9 @@ if (process.env.NODE_ENV !== 'production') {
     try {
       const body = req.body || {};
       const email = (body.email || '').toLowerCase();
-      if (!email || !body.password || !body.name) return res.status(400).json({ error: 'name, email, password obrigatórios' });
+      if (!email || !body.password || !body.name) return res.status(400).json({ error: 'name, email, password obrigatÃ³rios' });
       const users = readUsers();
-      if (users.some(u => u.email.toLowerCase() === email)) return res.status(409).json({ error: 'E-mail já cadastrado' });
+      if (users.some(u => u.email.toLowerCase() === email)) return res.status(409).json({ error: 'E-mail jÃ¡ cadastrado' });
       const now = Date.now();
       const user = {
         id: crypto.randomUUID?.() || String(now),
